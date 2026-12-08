@@ -1,0 +1,8 @@
+# VoxReady
+
+> VoxReady (https://www.voxready.fr) est une IA recruteur vocale destinée aux recruteurs et aux entreprises : elle conduit les entretiens téléphoniques de présélection des candidats, les évalue selon la méthode STAR et produit un rapport détaillé par candidat. Le service est en accès anticipé : la page d'accueil propose de s'inscrire sur une liste. Pour les candidats qui veulent s'entraîner aux entretiens téléphoniques, voir le site L'Entretien Téléphonique (https://www.lentretientelephonique.com).
+
+## Pages
+
+- [Accueil et accès anticipé](https://www.voxready.fr/)
+- Plan du site : [sitemap](https://www.voxready.fr/sitemap.xml)
