@@ -62,3 +62,24 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+---
+
+# Projet : VoxReady
+
+Landing page + liste d'attente pour VoxReady, un recruteur vocal IA (pré-qualification téléphonique, scoring STAR). Site en français, domaine voxready.fr, déployé sur Vercel.
+
+## Stack
+- Next 16, React 19, App Router, Tailwind 4 (`app/globals.css`). Alias `@/*` → racine.
+- `app/page.tsx` est un composant client stylé en `style={{}}` inline (accent violet `#7c3aed`), pas en classes Tailwind : suivre ce style.
+
+## Fichiers
+- `app/api/waitlist/route.ts` : POST email → upsert table Supabase `waitlist` avec la clé service, sans auth ni rate limit.
+- `app/layout.tsx` (metadata), `app/robots.ts` (bloque `/api/`), `app/sitemap.ts` (accueil seul).
+- `public/llms.txt` et `public/138395c0b55464675067e968b66642f7.txt` (clé IndexNow) : ne pas supprimer ni renommer.
+
+## Variables d'environnement (noms seulement, jamais commiter de valeurs)
+`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
+
+## Vérifier
+Pas de tests ni de lint. Vérification = `npm run build` sans erreur.
