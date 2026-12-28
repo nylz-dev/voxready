@@ -29,8 +29,16 @@ for (const [name, options] of [
     try {
       await page.goto(base + p, { waitUntil: 'load', timeout: 30_000 });
       await page.waitForTimeout(500);
-      const overflow = (await page.evaluate(() => document.documentElement.scrollWidth)) - options.viewport.width;
-      if (overflow > 1) fail(`dépasse de l'écran de ${overflow} px`);
+      const width = options.viewport.width;
+      const overflow = (await page.evaluate(() => document.documentElement.scrollWidth)) - width;
+      if (overflow > 1) {
+        const culprit = await page.evaluate((w) => {
+          const scrolls = (e) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) if (getComputedStyle(x).overflowX !== 'visible') return true; return false; };
+          const e = [...document.querySelectorAll('body *')].filter((x) => x.getBoundingClientRect().right > w + 1 && !scrolls(x)).pop();
+          return e ? `<${e.tagName.toLowerCase()} class="${e.getAttribute('class') ?? ''}"> ${e.textContent.trim().replace(/\s+/g, ' ').slice(0, 60)}` : 'élément inconnu';
+        }, width);
+        fail(`dépasse de l'écran de ${overflow} px : ${culprit}`);
+      }
     } catch (e) { fail(e.message.split('\n')[0]); }
     await page.close();
   }
