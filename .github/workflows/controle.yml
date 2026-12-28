@@ -1,0 +1,64 @@
+name: Contrôle
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  deployment_status: # après chaque mise en ligne
+  schedule:
+    - cron: '41 8 * * *' # chaque jour ; GitHub peut avoir plusieurs heures de retard
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avant-mise-en-ligne:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: # valeurs factices, seulement pour construire le site
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      SUPABASE_SERVICE_KEY: factice
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Pages dans un vrai navigateur
+        run: |
+          mkdir -p /tmp/nav && npm install --prefix /tmp/nav --no-audit --no-fund playwright@1.63.0
+          npx --prefix /tmp/nav playwright install --with-deps chromium
+          npm start > /tmp/site.log 2>&1 &
+          NODE_PATH=/tmp/nav/node_modules node .github/controle/navigateur.mjs || { tail -30 /tmp/site.log; exit 1; }
+
+  site-en-ligne:
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && startsWith(github.event.deployment.environment, 'Production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: site-en-ligne
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Contrôler le vrai site
+        id: site
+        run: node .github/controle/en-ligne.mjs
+      - name: Ouvrir ou fermer la fiche de panne
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTAT: ${{ steps.site.outcome }}
+          LIEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/controle/fiche.sh
